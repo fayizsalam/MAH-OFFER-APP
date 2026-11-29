@@ -264,7 +264,7 @@ const Reports = ({ pledges = [] }) => {
               Extension Fund Statement
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Filter statement entries by donor name, offer/due date range, or status.
+              Filter statement entries by name, offer/due date range, or status.
             </p>
           </div>
 
@@ -298,7 +298,7 @@ const Reports = ({ pledges = [] }) => {
               htmlFor="report-name-filter"
               className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1"
             >
-              Donor Name
+              Name
             </label>
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -307,7 +307,7 @@ const Reports = ({ pledges = [] }) => {
                 type="text"
                 value={nameQuery}
                 onChange={(e) => setNameQuery(e.target.value)}
-                placeholder="Search by donor name or mobile..."
+                placeholder="Search by name or mobile..."
                 className="w-full min-h-10 pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-sm focus:border-emerald-600 focus:outline-none"
               />
             </div>
@@ -504,9 +504,9 @@ const Reports = ({ pledges = [] }) => {
                 <thead>
                   <tr className="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
                     <th className="py-3 px-4">#</th>
-                    <th className="py-3 px-4">Donor</th>
+                    <th className="py-3 px-4">Name</th>
                     <th className="py-3 px-4">Offer / Due</th>
-                    <th className="py-3 px-4 text-right">Pledged</th>
+                    <th className="py-3 px-4 text-right">Offered</th>
                     <th className="py-3 px-4 text-right">Received</th>
                     <th className="py-3 px-4 text-right">Balance</th>
                     <th className="py-3 px-4">Receipts</th>

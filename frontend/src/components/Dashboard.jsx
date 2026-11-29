@@ -148,7 +148,7 @@ const Dashboard = ({ pledges = [], onSelectTab }) => {
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-slate-600" />
-            <h3 className="text-sm font-semibold text-slate-800">Recent Donor Pledges</h3>
+            <h3 className="text-sm font-semibold text-slate-800">Recent Offers</h3>
           </div>
         
         </div>
@@ -162,9 +162,9 @@ const Dashboard = ({ pledges = [], onSelectTab }) => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
-                  <th className="py-3 px-4">Donor</th>
+                  <th className="py-3 px-4">Name</th>
                   <th className="py-3 px-4">Offer Date</th>
-                  <th className="py-3 px-4 text-right">Pledged</th>
+                  <th className="py-3 px-4 text-right">Offered</th>
                   <th className="py-3 px-4 text-right">Received</th>
                   <th className="py-3 px-4 text-right">Balance</th>
                   <th className="py-3 px-4">Due Date</th>

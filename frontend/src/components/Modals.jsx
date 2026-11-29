@@ -259,14 +259,14 @@ export const PledgeFormModal = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Donor Name
+                Name
               </label>
               <input
                 type="text"
                 required
                 value={donorName}
                 onChange={(e) => setDonorName(e.target.value)}
-                placeholder="Enter donor full name"
+                placeholder="Enter full name"
                 className="w-full min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
               />
             </div>
@@ -723,7 +723,7 @@ export const ReceiptModal = ({ isOpen, onClose, pledge, payment }) => {
             </div>
 
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">Donor Name</span>
+              <span className="text-slate-500">Name</span>
               <span className="font-semibold text-slate-900">{pledge.donorName}</span>
             </div>
 
