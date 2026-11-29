@@ -150,15 +150,7 @@ const Dashboard = ({ pledges = [], onSelectTab }) => {
             <Users className="w-4 h-4 text-slate-600" />
             <h3 className="text-sm font-semibold text-slate-800">Recent Donor Pledges</h3>
           </div>
-          {onSelectTab && (
-            <button
-              type="button"
-              onClick={() => onSelectTab('updations')}
-              className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
-            >
-              Manage All Pledges →
-            </button>
-          )}
+        
         </div>
 
         {recentPledges.length === 0 ? (
