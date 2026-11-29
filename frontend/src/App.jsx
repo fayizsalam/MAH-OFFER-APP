@@ -742,12 +742,12 @@ const App = () => {
       </header>
 
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
-        {!isAdmin && (
+        {/* {!isAdmin && (
           <div className="rounded-xl bg-slate-100 border border-slate-200 px-4 py-2.5 text-xs text-slate-600 no-print">
             Signed in as <strong>User (Viewer)</strong> — read-only access to dashboard, receipts,
             and reports.
           </div>
-        )}
+        )} */}
 
         {bannerSuccess && (
           <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between gap-2 no-print">
