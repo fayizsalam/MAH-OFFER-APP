@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-stone-50 text-stone-900 antialiased;
+  }
+}
+
+/* Clean print output for official receipts and committee reports */
+@media print {
+  body {
+    @apply bg-white text-black;
+  }
+
+  .print\:hidden {
+    display: none !important;
+  }
+}
