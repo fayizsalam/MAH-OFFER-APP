@@ -15,6 +15,35 @@ const formatCurrency = (amount) =>
     maximumFractionDigits: 0,
   }).format(Number(amount || 0));
 
+const formatDate = (value) => {
+  if (!value) return '—';
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch) {
+      const [, year, month, day] = isoMatch;
+      return `${day}-${month}-${year}`;
+    }
+
+    const dmyMatch = trimmed.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+    if (dmyMatch) {
+      const [, day, month, year] = dmyMatch;
+      return `${day}-${month}-${year}`;
+    }
+  }
+
+  const parsed = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return String(value);
+  }
+
+  const day = String(parsed.getDate()).padStart(2, '0');
+  const month = String(parsed.getMonth() + 1).padStart(2, '0');
+  const year = String(parsed.getFullYear());
+  return `${day}-${month}-${year}`;
+};
+
 const Dashboard = ({ pledges = [], onSelectTab }) => {
   const stats = useMemo(() => {
     const totalPledged = pledges.reduce((sum, p) => sum + Number(p.offerAmount || 0), 0);
@@ -150,7 +179,6 @@ const Dashboard = ({ pledges = [], onSelectTab }) => {
             <Users className="w-4 h-4 text-slate-600" />
             <h3 className="text-sm font-semibold text-slate-800">Recent Offers</h3>
           </div>
-        
         </div>
 
         {recentPledges.length === 0 ? (
@@ -183,7 +211,7 @@ const Dashboard = ({ pledges = [], onSelectTab }) => {
                         <div className="font-medium text-slate-900">{pledge.donorName}</div>
                         <div className="text-xs text-slate-500">{pledge.mobile}</div>
                       </td>
-                      <td className="py-3 px-4 text-slate-600">{pledge.offerDate}</td>
+                      <td className="py-3 px-4 text-slate-600">{formatDate(pledge.offerDate)}</td>
                       <td className="py-3 px-4 text-right font-medium text-slate-900">
                         {formatCurrency(pledge.offerAmount)}
                       </td>
@@ -193,7 +221,7 @@ const Dashboard = ({ pledges = [], onSelectTab }) => {
                       <td className="py-3 px-4 text-right font-medium text-amber-700">
                         {formatCurrency(balance)}
                       </td>
-                      <td className="py-3 px-4 text-slate-600">{pledge.dueDate}</td>
+                      <td className="py-3 px-4 text-slate-600">{formatDate(pledge.dueDate)}</td>
                       <td className="py-3 px-4">
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusBadge(
