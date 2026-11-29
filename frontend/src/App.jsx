@@ -656,7 +656,7 @@ const App = () => {
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 truncate">
-                Donations, Pledges &amp; Installments Manager
+                Chunkam, Pirayiri, Palakkad
               </p>
             </div>
           </div>
