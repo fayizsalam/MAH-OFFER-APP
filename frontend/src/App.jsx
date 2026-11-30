@@ -326,15 +326,15 @@ const LoginGate = ({ onLogin, loggingIn }) => {
     <div className="min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-emerald-50/40 flex items-center justify-center p-4 sm:p-6">
   <div className="w-full max-w-md rounded-2xl bg-white shadow-xl shadow-slate-200/70 border border-slate-200/80 overflow-hidden">
     {/* Clean White Brand Header */}
-    <div className="pt-5 px-6 bg-white flex flex-col items-center">
-      <div className="h-28 sm:h-11 flex items-center justify-center overflow-hidden">
-        <img
-          src="/wisdom islamic org.png"
-          alt="Wisdom Islamic Organization"
-          className="h-28 sm:h-32 w-auto max-w-full object-contain -translate-y-4"
-        />
-      </div>
-    </div>
+    <div className="pt-2.5 pb-1.5 sm:pt-5 sm:pb-3 px-4 sm:px-6 bg-white flex flex-col items-center">
+  <div className="h-12 sm:h-20 flex items-center justify-center overflow-hidden">
+    <img
+      src="/wisdom islamic org.png"
+      alt="Wisdom Islamic Organization"
+      className="h-32 sm:h-32 w-auto max-w-none object-contain -translate-y-2.5 sm:-translate-y-4"
+    />
+  </div>
+</div>
 
     {/* Emerald Title Banner */}
     <div className="px-5 py-3.5 sm:px-6 bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 text-white text-center shadow-inner">
