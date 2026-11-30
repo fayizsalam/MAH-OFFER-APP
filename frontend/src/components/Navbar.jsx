@@ -11,7 +11,7 @@ export default function Navbar({ activeTab, setActiveTab, user, onLogout }) {
   const isAdmin = user?.role === 'admin';
 
   return (
-    <header className="bg-emerald-950 text-white shadow-lg sticky top-0 z-30 border-b border-amber-500/30 print:hidden">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs no-print">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
           {/* Brand Title */}
