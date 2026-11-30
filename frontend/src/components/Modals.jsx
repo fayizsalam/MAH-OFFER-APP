@@ -7,6 +7,7 @@ import {
   Receipt,
   Printer,
   AlertTriangle,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 const formatCurrency = (amount) =>
@@ -15,6 +16,108 @@ const formatCurrency = (amount) =>
     currency: 'INR',
     maximumFractionDigits: 0,
   }).format(Number(amount || 0));
+
+const formatNumberIN = (amount) =>
+  new Intl.NumberFormat('en-IN', {
+    maximumFractionDigits: 0,
+  }).format(Number(amount || 0));
+
+const MALAYALAM_ONES = [
+  '',
+  'ഒന്ന്',
+  'രണ്ട്',
+  'മൂന്ന്',
+  'നാല്',
+  'അഞ്ച്',
+  'ആറ്',
+  'ഏഴ്',
+  'എട്ട്',
+  'ഒമ്പത്',
+  'പത്ത്',
+  'പതിനൊന്ന്',
+  'പന്ത്രണ്ട്',
+  'പതിമൂന്ന്',
+  'പതിനാല്',
+  'പതിനഞ്ച്',
+  'പതിനാറ്',
+  'പതിനേഴ്',
+  'പതിനെട്ട്',
+  'പത്തൊമ്പത്',
+];
+
+const MALAYALAM_TENS = [
+  '',
+  '',
+  'ഇരുപത്',
+  'മുപ്പത്',
+  'നാൽപത്',
+  'അമ്പത്',
+  'അറുപത്',
+  'എഴുപത്',
+  'എൺപത്',
+  'തൊണ്ണൂറ്',
+];
+
+const twoDigitMalayalam = (n) => {
+  if (n === 0) return '';
+  if (n < 20) return MALAYALAM_ONES[n];
+  const tens = Math.floor(n / 10);
+  const ones = n % 10;
+  return ones ? `${MALAYALAM_TENS[tens]} ${MALAYALAM_ONES[ones]}` : MALAYALAM_TENS[tens];
+};
+
+const threeDigitMalayalam = (n) => {
+  if (n === 0) return '';
+  const hundreds = Math.floor(n / 100);
+  const rest = n % 100;
+  const hundredWord =
+    hundreds === 0
+      ? ''
+      : hundreds === 1
+      ? 'നൂറ്'
+      : hundreds === 2
+      ? 'ഇരുന്നൂറ്'
+      : hundreds === 3
+      ? 'മുന്നൂറ്'
+      : hundreds === 4
+      ? 'നാനൂറ്'
+      : hundreds === 5
+      ? 'അഞ്ഞൂറ്'
+      : hundreds === 6
+      ? 'അറുന്നൂറ്'
+      : hundreds === 7
+      ? 'എഴുനൂറ്'
+      : hundreds === 8
+      ? 'എണ്ണൂറ്'
+      : 'ഒമ്പതിനൂറ്';
+  return [hundredWord, twoDigitMalayalam(rest)].filter(Boolean).join(' ');
+};
+
+const numberToMalayalamWords = (rawAmount) => {
+  const num = Math.round(Number(rawAmount || 0));
+  if (!Number.isFinite(num) || num <= 0) return '';
+
+  const crore = Math.floor(num / 10000000);
+  const lakh = Math.floor((num % 10000000) / 100000);
+  const thousand = Math.floor((num % 100000) / 1000);
+  const belowThousand = num % 1000;
+
+  const parts = [];
+  if (crore > 0) {
+    parts.push(crore === 1 ? 'ഒരു കോടി' : `${twoDigitMalayalam(crore)} കോടി`);
+  }
+  if (lakh > 0) {
+    parts.push(lakh === 1 ? 'ഒരു ലക്ഷം' : `${twoDigitMalayalam(lakh)} ലക്ഷം`);
+  }
+  if (thousand > 0) {
+    parts.push(thousand === 1 ? 'ആയിരം' : `${twoDigitMalayalam(thousand)} ആയിരം`);
+  }
+  if (belowThousand > 0) {
+    parts.push(threeDigitMalayalam(belowThousand));
+  }
+
+  return `${parts.join(' ')} രൂപ മാത്രം`;
+};
 
 const toInputDateISO = (value) => {
   if (!value) return '';
@@ -59,16 +162,12 @@ const formatDisplayDate = (value) => {
 
 const INSTALLMENT_PLANS = [
   { value: 'one_time', label: 'One-Time Payment', months: 0, days: 30 },
+  { value: '1_months', label: '3 Months Plan (1 Installments)', months: 1, days: 0 },
+  { value: '2_months', label: '2 Months Plan (2 Installments)', months: 2, days: 0 },
   { value: '3_months', label: '3 Months Plan (3 Installments)', months: 3, days: 0 },
+  { value: '4_months', label: '4 Months Plan (4 Installments)', months: 4, days: 0 },
+  { value: '5_months', label: '5 Months Plan (5 Installments)', months: 5, days: 0 },
   { value: '6_months', label: '6 Months Plan (6 Installments)', months: 6, days: 0 },
-  { value: '10_months', label: '10 Months Plan (10 Installments)', months: 10, days: 0 },
-  { value: '12_months', label: '12 Months Plan (12 Installments)', months: 12, days: 0 },
-  {
-    value: 'quarterly_1yr',
-    label: 'Quarterly Plan (4 Installments / 1 Year)',
-    months: 12,
-    days: 0,
-  },
 ];
 
 const getTodayISO = () => {
@@ -662,27 +761,94 @@ export const InstallmentModal = ({
   );
 };
 
-export const ReceiptModal = ({ isOpen, onClose, pledge, payment }) => {
+export const ReceiptModal = ({
+  isOpen,
+  onClose,
+  pledge,
+  payment,
+  receiptTemplateUrl = '',
+}) => {
+  const [showTemplateInPrint, setShowTemplateInPrint] = useState(true);
+  const [showCalibrator, setShowCalibrator] = useState(false);
+  const [offsets, setOffsets] = useState({
+    numberTop: 34.2,
+    numberLeft: 17.5,
+    dateTop: 34.2,
+    dateLeft: 64.5,
+    nameTop: 43.2,
+    nameLeft: 16.5,
+    placeTop: 55.2,
+    placeLeft: 17.5,
+    wordsTop: 68.5,
+    wordsLeft: 7.5,
+    amountTop: 81.5,
+    amountLeft: 21.0,
+  });
+
   if (!isOpen || !pledge || !payment) return null;
 
   const receiptNo =
     payment.receiptNo || payment.receiptNumber || payment.receipt || 'RCPT-000';
   const paymentDate = formatDisplayDate(payment.date || payment.paymentDate);
+  const placeText =
+    payment.place ||
+    pledge.place ||
+    pledge.address ||
+    pledge.mobile ||
+    'പിരായിരി';
+  const amountInWords =
+    payment.amountInWords || numberToMalayalamWords(payment.amount);
+  const formattedAmount = formatNumberIN(payment.amount);
   const mode = payment.paymentMode || payment.method || 'Cash';
   const balance = Math.max(
     0,
     Number(pledge.offerAmount || 0) - Number(pledge.receivedAmount || 0)
   );
 
+  const handlePrint = () => {
+    window.print();
+  };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="receipt-modal-title"
-      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 p-3 sm:p-4 print:static print:bg-white print:p-0"
     >
-      <div className="flex min-h-full items-center justify-center">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl">
+      <style>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          #printable-receipt-area,
+          #printable-receipt-area * {
+            visibility: visible;
+          }
+          #printable-receipt-area {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            max-width: 100%;
+            margin: 0;
+            padding: 0;
+            box-shadow: none;
+            border: none;
+          }
+          .no-print {
+            display: none !important;
+          }
+          .hide-on-print {
+            display: none !important;
+          }
+        }
+      `}</style>
+
+      <div className="flex min-h-full items-center justify-center print:block">
+        <div
+          id="printable-receipt-area"
+          className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xl print:rounded-none"
+        >
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 no-print">
             <div className="flex items-center gap-2">
               <Receipt className="w-4 h-4 text-emerald-700" />
@@ -690,65 +856,237 @@ export const ReceiptModal = ({ isOpen, onClose, pledge, payment }) => {
                 id="receipt-modal-title"
                 className="text-sm font-bold text-slate-900"
               >
-                Donation Receipt
+                മസ്ജിദ് അൽ ഹിക്മ — Receipt Print
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowCalibrator((prev) => !prev)}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                Align
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
-          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-4">
-            <div className="text-center border-b border-slate-200 pb-3">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-                Masjid Al Hikma — Extension Fund
-              </p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Official Installment Payment Receipt
-              </p>
-            </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 text-xs no-print">
+            <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showTemplateInPrint}
+                onChange={(e) => setShowTemplateInPrint(e.target.checked)}
+                className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+              />
+              <span>
+                {receiptTemplateUrl
+                  ? 'Include receipt artwork in print (uncheck if printing onto pre-printed slips)'
+                  : 'Show visual receipt layout in print'}
+              </span>
+            </label>
+            <span className="text-[11px] text-slate-500">
+              Mode: {mode} • Balance: {formatCurrency(balance)}
+            </span>
+          </div>
 
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">Receipt No.</span>
-              <span className="font-mono font-bold text-slate-900">{receiptNo}</span>
+          {showCalibrator && (
+            <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-[11px] no-print">
+              <label className="space-y-1">
+                <span className="font-semibold text-slate-700 block">
+                  നമ്പർ Top ({offsets.numberTop}%)
+                </span>
+                <input
+                  type="range"
+                  min="25"
+                  max="45"
+                  step="0.5"
+                  value={offsets.numberTop}
+                  onChange={(e) =>
+                    setOffsets((s) => ({ ...s, numberTop: Number(e.target.value) }))
+                  }
+                  className="w-full"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-slate-700 block">
+                  പേര് Top ({offsets.nameTop}%)
+                </span>
+                <input
+                  type="range"
+                  min="35"
+                  max="55"
+                  step="0.5"
+                  value={offsets.nameTop}
+                  onChange={(e) =>
+                    setOffsets((s) => ({ ...s, nameTop: Number(e.target.value) }))
+                  }
+                  className="w-full"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-slate-700 block">
+                  തുക വാക്കിൽ Top ({offsets.wordsTop}%)
+                </span>
+                <input
+                  type="range"
+                  min="58"
+                  max="78"
+                  step="0.5"
+                  value={offsets.wordsTop}
+                  onChange={(e) =>
+                    setOffsets((s) => ({ ...s, wordsTop: Number(e.target.value) }))
+                  }
+                  className="w-full"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-slate-700 block">
+                  ₹ Box Left ({offsets.amountLeft}%)
+                </span>
+                <input
+                  type="range"
+                  min="15"
+                  max="35"
+                  step="0.5"
+                  value={offsets.amountLeft}
+                  onChange={(e) =>
+                    setOffsets((s) => ({ ...s, amountLeft: Number(e.target.value) }))
+                  }
+                  className="w-full"
+                />
+              </label>
             </div>
+          )}
 
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">Date</span>
-              <span className="font-medium text-slate-800">{paymentDate}</span>
-            </div>
+          {/* Receipt Canvas (matches attached Masjid Al Hikma Pirayiri Chugam layout) */}
+          <div className="relative mt-4 aspect-[1.36/1] w-full overflow-hidden rounded-xl border border-slate-200 bg-white select-none">
+            {receiptTemplateUrl ? (
+              <img
+                src={receiptTemplateUrl}
+                alt="Masjid Al Hikma Receipt Template"
+                className={`h-full w-full object-fill ${
+                  showTemplateInPrint ? '' : 'hide-on-print'
+                }`}
+              />
+            ) : (
+              <div
+                className={`absolute inset-0 flex flex-col justify-between bg-white ${
+                  showTemplateInPrint ? '' : 'hide-on-print'
+                }`}
+              >
+                {/* Top Plum Header */}
+                <div className="bg-[#560747] text-white px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-base sm:text-xl font-extrabold leading-tight">
+                      മസ്ജിദ് അൽ ഹിക്മ
+                    </div>
+                    <div className="text-sm sm:text-lg font-bold text-amber-200 leading-tight">
+                      പിരായിരി, ചുങ്കം
+                    </div>
+                  </div>
+                  <div className="text-[10px] sm:text-xs font-medium text-right leading-snug max-w-[46%]">
+                    പള്ളി വിപുലീകരണവും, മദ്രസ കെട്ടിടവും നിർമ്മിക്കുവാനുള്ള സ്ഥലമെടുപ്പ് ഫണ്ട് ശേഖരണം
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-xs sm:text-base font-black tracking-wide">
+                      WISDOM
+                    </div>
+                    <div className="text-[8px] sm:text-[9px] tracking-wider uppercase text-white/85">
+                      ISLAMIC ORGANIZATION
+                    </div>
+                  </div>
+                </div>
 
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">Name</span>
-              <span className="font-semibold text-slate-900">{pledge.donorName}</span>
-            </div>
+                {/* Body Lines */}
+                <div className="flex-1 px-4 sm:px-7 py-4 sm:py-6 flex flex-col justify-between text-[#1b0918]">
+                  <div className="flex items-center justify-between text-xs sm:text-base font-bold">
+                    <div>നമ്പർ:</div>
+                    <div className="w-[42%]">തീയതി:</div>
+                  </div>
 
-            {pledge.mobile && (
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-500">Mobile</span>
-                <span className="text-slate-800">{pledge.mobile}</span>
+                  <div className="flex items-baseline gap-2 text-xs sm:text-base font-bold">
+                    <span className="shrink-0">പേര്:</span>
+                    <span className="flex-1 border-b border-dotted border-slate-600" />
+                  </div>
+
+                  <div className="flex items-baseline gap-2 text-xs sm:text-base font-bold">
+                    <span className="shrink-0">സ്ഥലം</span>
+                    <span className="flex-1 border-b border-dotted border-slate-600" />
+                    <span className="shrink-0">പകൽ നിന്നും</span>
+                  </div>
+
+                  <div className="flex items-baseline gap-2 text-xs sm:text-base font-bold">
+                    <span className="flex-1 border-b border-dotted border-slate-600" />
+                    <span className="shrink-0">കൈപറ്റിയിരിക്കുന്നു</span>
+                  </div>
+
+                  <div className="flex items-end justify-between gap-4 pt-1">
+                    <div className="flex items-stretch rounded-full border-2 border-[#3a0330] overflow-hidden w-36 sm:w-52 h-9 sm:h-11">
+                      <div className="bg-[#3a0330] text-white font-bold text-base sm:text-xl px-3 sm:px-4 flex items-center justify-center">
+                        ₹
+                      </div>
+                      <div className="flex-1 bg-white" />
+                    </div>
+
+                    <div className="text-right">
+                      <div className="border-t-2 border-[#3a0330] pt-1 text-[11px] sm:text-sm font-bold text-[#1b0918]">
+                        കൺവീനർ / ട്രഷറർ
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">Payment Mode</span>
-              <span className="font-medium text-slate-800">{mode}</span>
+            {/* Dynamic Printed Fields */}
+            <div
+              style={{ top: `${offsets.numberTop}%`, left: `${offsets.numberLeft}%` }}
+              className="absolute font-mono text-xs sm:text-sm font-bold text-slate-950"
+            >
+              {receiptNo}
             </div>
 
-            <div className="rounded-lg bg-emerald-700 text-white px-4 py-3 flex items-center justify-between">
-              <span className="text-xs font-medium text-emerald-100">Amount Paid</span>
-              <span className="text-lg font-bold">
-                {formatCurrency(payment.amount)}
-              </span>
+            <div
+              style={{ top: `${offsets.dateTop}%`, left: `${offsets.dateLeft}%` }}
+              className="absolute text-xs sm:text-sm font-bold text-slate-950"
+            >
+              {paymentDate}
             </div>
 
-            <div className="flex items-center justify-between text-xs border-t border-slate-200 pt-2.5 text-slate-600">
-              <span>Total Pledged: {formatCurrency(pledge.offerAmount)}</span>
-              <span>Balance: {formatCurrency(balance)}</span>
+            <div
+              style={{ top: `${offsets.nameTop}%`, left: `${offsets.nameLeft}%` }}
+              className="absolute max-w-[76%] truncate text-xs sm:text-base font-bold text-slate-950"
+            >
+              {pledge.donorName}
+            </div>
+
+            <div
+              style={{ top: `${offsets.placeTop}%`, left: `${offsets.placeLeft}%` }}
+              className="absolute max-w-[54%] truncate text-xs sm:text-sm font-semibold text-slate-950"
+            >
+              {placeText}
+            </div>
+
+            <div
+              style={{ top: `${offsets.wordsTop}%`, left: `${offsets.wordsLeft}%` }}
+              className="absolute max-w-[66%] truncate text-xs sm:text-sm font-bold text-slate-950"
+            >
+              {amountInWords}
+            </div>
+
+            <div
+              style={{ top: `${offsets.amountTop}%`, left: `${offsets.amountLeft}%` }}
+              className="absolute text-sm sm:text-lg font-extrabold tracking-wide text-slate-950"
+            >
+              {formattedAmount} /-
             </div>
           </div>
 
@@ -762,7 +1100,7 @@ export const ReceiptModal = ({ isOpen, onClose, pledge, payment }) => {
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={handlePrint}
               className="min-h-10 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800"
             >
               <Printer className="w-3.5 h-3.5" />

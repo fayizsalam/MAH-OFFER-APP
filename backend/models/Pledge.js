@@ -19,7 +19,7 @@ const pledgeSchema = new mongoose.Schema(
   {
     offerDate: { type: String, required: true },
     donorName: { type: String, required: true, trim: true },
-    mobile: { type: String, required: true, trim: true },
+    mobile: { type: String, trim: true },
     offerAmount: { type: Number, required: true, min: 1 },
     duration: {
       type: String,

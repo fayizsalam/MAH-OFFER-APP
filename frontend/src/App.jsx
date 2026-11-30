@@ -643,8 +643,11 @@ const App = () => {
 
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-700 to-teal-800 text-white flex items-center justify-center font-bold text-sm shadow-sm ring-2 ring-emerald-600/20 shrink-0">
-              MH
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shadow-sm ring-2 ring-emerald-600/20 shrink-0">
+              <img
+                src="/WIO_logo.png"
+                alt="Masjid Al Hikma Logo"
+                className="w-full h-full object-contain scale-150"/>
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
