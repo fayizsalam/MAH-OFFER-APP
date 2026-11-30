@@ -14,7 +14,15 @@
     @apply bg-white text-black;
   }
 
-  .print\:hidden {
+  .no-print {
     display: none !important;
+  }
+  @page {
+    margin: 10mm;
+  }
+
+  .overflow-x-auto,
+  .overflow-hidden {
+    overflow: visible !important;
   }
 }

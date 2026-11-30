@@ -840,7 +840,7 @@ const App = () => {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-28 md:pt-20 pb-6 space-y-4 sm:space-y-6">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-28 md:pt-20 pb-6 print:pt-0 print:pb-0 space-y-4 sm:space-y-6 print:space-y-0">
         {bannerSuccess && (
           <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between gap-2 no-print">
             <span>{bannerSuccess}</span>
