@@ -259,7 +259,15 @@ const LoginGate = ({ onLogin, loggingIn }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-6">
+      <div className="flex justify-center">
+        <img
+          src="/wisdom islamic org.png"
+          alt="Wisdom Islamic Organization"
+          className="h-40 w-auto object-contain"
+        />
+      </div>
+
       <div className="w-full max-w-md rounded-2xl bg-white shadow-lg border border-slate-200 overflow-hidden">
         <div className="px-5 py-4 sm:px-6 sm:py-5 bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 text-white">
           <div className="flex items-center gap-2">
@@ -645,9 +653,10 @@ const App = () => {
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shadow-sm ring-2 ring-emerald-600/20 shrink-0">
               <img
-                src="/WIO_logo.png"
-                alt="Masjid Al Hikma Logo"
-                className="w-full h-full object-contain scale-150"/>
+    src="/WIO_logo.png"
+    alt="Masjid Al Hikma Logo"
+    className="w-full h-full object-contain scale-150"
+  />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
