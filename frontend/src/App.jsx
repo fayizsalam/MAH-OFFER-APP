@@ -60,6 +60,21 @@ const formatDisplayDate = (value) => {
   return `${dd}-${mm}-${yyyy}`;
 };
 
+const toDateInputValue = (value) => {
+  if (!value) return '';
+  const str = String(value).trim();
+
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+  if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+
+  const dmyMatch = /^(\d{2})[-/](\d{2})[-/](\d{4})$/.exec(str);
+  if (dmyMatch) return `${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}`;
+
+  const dt = new Date(str);
+  if (Number.isNaN(dt.getTime())) return '';
+  return dt.toISOString().slice(0, 10);
+};
+
 const getPaymentId = (payment, index) =>
   payment?._id || payment?.id || `payment-${index}`;
 
@@ -71,30 +86,35 @@ const getPaymentReceiptNo = (payment, index) =>
       `RCPT-${index + 1}`
   ).trim();
 
-const ReceiptNumberModal = ({ isOpen, onClose, pledge, onSave, saving }) => {
+const InstallmentEditModal = ({ isOpen, onClose, pledge, onSave, saving }) => {
   const payments = useMemo(
     () => (Array.isArray(pledge?.payments) ? pledge.payments : []),
     [pledge]
   );
 
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [amount, setAmount] = useState('');
+  const [date, setDate] = useState('');
   const [receiptNo, setReceiptNo] = useState('');
   const [error, setError] = useState('');
+
+  const loadPaymentIntoForm = useCallback(
+    (idx) => {
+      const pmt = payments[idx];
+      setSelectedIndex(idx);
+      setAmount(pmt?.amount != null ? String(pmt.amount) : '');
+      setDate(toDateInputValue(pmt?.date || pmt?.paymentDate));
+      setReceiptNo(pmt ? getPaymentReceiptNo(pmt, idx) : '');
+      setError('');
+    },
+    [payments]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
     const lastIdx = payments.length > 0 ? payments.length - 1 : 0;
-    setSelectedIndex(lastIdx);
-    setReceiptNo(payments[lastIdx] ? getPaymentReceiptNo(payments[lastIdx], lastIdx) : '');
-    setError('');
-  }, [isOpen, pledge, payments]);
-
-  const handleSelectPayment = (e) => {
-    const nextIdx = Number(e.target.value);
-    setSelectedIndex(nextIdx);
-    setReceiptNo(payments[nextIdx] ? getPaymentReceiptNo(payments[nextIdx], nextIdx) : '');
-    setError('');
-  };
+    loadPaymentIntoForm(lastIdx);
+  }, [isOpen, pledge, payments, loadPaymentIntoForm]);
 
   if (!isOpen || !pledge) return null;
 
@@ -103,24 +123,41 @@ const ReceiptNumberModal = ({ isOpen, onClose, pledge, onSave, saving }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const trimmed = receiptNo.trim();
-    if (!trimmed) {
+    const numericAmount = Number(amount);
+    const trimmedReceipt = receiptNo.trim();
+
+    if (!activePayment) {
+      setError('No saved installment found on this pledge.');
+      return;
+    }
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setError('Enter a valid received amount greater than 0.');
+      return;
+    }
+    if (!date) {
+      setError('Please select a valid payment date.');
+      return;
+    }
+    if (!trimmedReceipt) {
       setError('Receipt number cannot be empty.');
       return;
     }
-    if (!activePayment) {
-      setError('No installment found on this pledge.');
-      return;
-    }
+
     setError('');
     try {
-      await onSave(pledge._id, activePaymentId, selectedIndex, trimmed);
+      await onSave(pledge._id, activePaymentId, selectedIndex, {
+        amount: numericAmount,
+        date,
+        paymentDate: date,
+        receiptNo: trimmedReceipt,
+        receiptNumber: trimmedReceipt,
+      });
       onClose();
     } catch (err) {
       setError(
         err?.response?.data?.message ||
           err.message ||
-          'Failed to update receipt number.'
+          'Failed to update saved receipt.'
       );
     }
   };
@@ -140,7 +177,7 @@ const ReceiptNumberModal = ({ isOpen, onClose, pledge, onSave, saving }) => {
                 id="edit-receipt-modal-title"
                 className="text-base font-bold text-slate-900"
               >
-                Modify Receipt Number
+                Modify Saved Receipt
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Donor:{' '}
@@ -163,39 +200,28 @@ const ReceiptNumberModal = ({ isOpen, onClose, pledge, onSave, saving }) => {
               </div>
             )}
 
-            {payments.length > 1 && (
+            {payments.length > 0 && (
               <div>
                 <label
                   htmlFor="installment-select"
                   className="block text-xs font-semibold text-slate-700 mb-1"
                 >
-                  Select Installment
+                  Select Saved Receipt / Installment
                 </label>
                 <select
                   id="installment-select"
                   value={selectedIndex}
-                  onChange={handleSelectPayment}
+                  onChange={(e) => loadPaymentIntoForm(Number(e.target.value))}
                   className="w-full min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
                 >
                   {payments.map((pmt, idx) => (
                     <option key={getPaymentId(pmt, idx)} value={idx}>
-                      #{idx + 1} · {formatCurrency(pmt.amount)} ·{' '}
-                      {formatDisplayDate(pmt.date || pmt.paymentDate)} (
-                      {getPaymentReceiptNo(pmt, idx)})
+                      #{idx + 1} · {getPaymentReceiptNo(pmt, idx)} ·{' '}
+                      {formatCurrency(pmt.amount)} ·{' '}
+                      {formatDisplayDate(pmt.date || pmt.paymentDate)}
                     </option>
                   ))}
                 </select>
-              </div>
-            )}
-
-            {activePayment && (
-              <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5 text-xs text-slate-600 flex items-center justify-between">
-                <span>
-                  Installment #{selectedIndex + 1} ({formatCurrency(activePayment.amount)})
-                </span>
-                <span className="font-medium text-slate-700">
-                  {formatDisplayDate(activePayment.date || activePayment.paymentDate)}
-                </span>
               </div>
             )}
 
@@ -217,6 +243,44 @@ const ReceiptNumberModal = ({ isOpen, onClose, pledge, onSave, saving }) => {
               />
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="received-amount-input"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  Received Amount (INR)
+                </label>
+                <input
+                  id="received-amount-input"
+                  type="number"
+                  min="1"
+                  step="any"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  required
+                  className="w-full min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="payment-date-input"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  Receipt / Payment Date
+                </label>
+                <input
+                  id="payment-date-input"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  required
+                  className="w-full min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+            </div>
+
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-slate-100 pt-4">
               <button
                 type="button"
@@ -231,7 +295,7 @@ const ReceiptNumberModal = ({ isOpen, onClose, pledge, onSave, saving }) => {
                 disabled={saving}
                 className="min-h-10 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50"
               >
-                {saving ? 'Updating...' : 'Save Receipt No.'}
+                {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
           </form>
@@ -259,15 +323,7 @@ const LoginGate = ({ onLogin, loggingIn }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-6">
-      <div className="flex justify-center">
-        <img
-          src="/wisdom islamic org.png"
-          alt="Wisdom Islamic Organization"
-          className="h-40 w-auto object-contain"
-        />
-      </div>
-
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md rounded-2xl bg-white shadow-lg border border-slate-200 overflow-hidden">
         <div className="px-5 py-4 sm:px-6 sm:py-5 bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 text-white">
           <div className="flex items-center gap-2">
@@ -365,7 +421,7 @@ const App = () => {
   const [savingInstallment, setSavingInstallment] = useState(false);
 
   const [receiptEditTarget, setReceiptEditTarget] = useState(null);
-  const [savingReceiptNo, setSavingReceiptNo] = useState(false);
+  const [savingReceiptEdit, setSavingReceiptEdit] = useState(false);
 
   const [receiptData, setReceiptData] = useState(null);
 
@@ -556,40 +612,61 @@ const App = () => {
     }
   };
 
-  const handleSaveReceiptNumber = async (
+  const handleSaveReceiptChanges = async (
     pledgeId,
     paymentId,
     paymentIndex,
-    nextReceiptNo
+    updates
   ) => {
     if (!isAdmin) return;
-    setSavingReceiptNo(true);
+    setSavingReceiptEdit(true);
     setBannerSuccess('');
     try {
-      const body = { receiptNo: nextReceiptNo, receiptNumber: nextReceiptNo };
+      const targetPledge = pledges.find((p) => p._id === pledgeId);
+      const existingPayments = Array.isArray(targetPledge?.payments)
+        ? targetPledge.payments
+        : [];
+      const nextPayments = existingPayments.map((pmt, idx) =>
+        idx === paymentIndex ? { ...pmt, ...updates } : pmt
+      );
+      const nextReceivedAmount = nextPayments.reduce(
+        (sum, pmt) => sum + Number(pmt?.amount || 0),
+        0
+      );
+      const offerAmount = Number(targetPledge?.offerAmount || 0);
+      const nextStatus =
+        offerAmount > 0 && nextReceivedAmount >= offerAmount
+          ? 'Paid'
+          : nextReceivedAmount > 0
+          ? 'Partial'
+          : 'Pending';
+
       if (paymentId) {
         await axios.patch(
-          `${API_BASE}/pledges/${pledgeId}/payments/${paymentId}/receipt`,
-          body,
+          `${API_BASE}/pledges/${pledgeId}/payments/${paymentId}`,
+          {
+            ...updates,
+            receivedAmount: nextReceivedAmount,
+            status: nextStatus,
+          },
           { headers: authHeaders }
         );
       } else {
-        const targetPledge = pledges.find((p) => p._id === pledgeId);
-        const updatedPayments = (targetPledge?.payments || []).map((pmt, idx) =>
-          idx === paymentIndex
-            ? { ...pmt, receiptNo: nextReceiptNo, receiptNumber: nextReceiptNo }
-            : pmt
-        );
         await axios.put(
           `${API_BASE}/pledges/${pledgeId}`,
-          { payments: updatedPayments },
+          {
+            payments: nextPayments,
+            receivedAmount: nextReceivedAmount,
+            status: nextStatus,
+          },
           { headers: authHeaders }
         );
       }
+
       await fetchPledges();
-      setBannerSuccess(`Receipt number updated to ${nextReceiptNo}.`);
+      setBannerSuccess(`Updated receipt ${updates.receiptNo}.`);
     } finally {
-      setSavingReceiptNo(false);
+      setSavingReceiptEdit(false);
     }
   };
 
@@ -651,12 +728,8 @@ const App = () => {
 
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shadow-sm ring-2 ring-emerald-600/20 shrink-0">
-              <img
-    src="/WIO_logo.png"
-    alt="Masjid Al Hikma Logo"
-    className="w-full h-full object-contain scale-150"
-  />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-700 to-teal-800 text-white flex items-center justify-center font-bold text-sm shadow-sm ring-2 ring-emerald-600/20 shrink-0">
+              MAH
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -754,13 +827,6 @@ const App = () => {
       </header>
 
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
-        {/* {!isAdmin && (
-          <div className="rounded-xl bg-slate-100 border border-slate-200 px-4 py-2.5 text-xs text-slate-600 no-print">
-            Signed in as <strong>User (Viewer)</strong> — read-only access to dashboard, receipts,
-            and reports.
-          </div>
-        )} */}
-
         {bannerSuccess && (
           <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between gap-2 no-print">
             <span>{bannerSuccess}</span>
@@ -798,7 +864,7 @@ const App = () => {
                   Pledge Updations &amp; Installments
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Admin access active: create pledges, record installments, edit receipt numbers, or delete.
+                  Admin access active: create pledges, record installments, edit saved receipts, or delete.
                 </p>
               </div>
 
@@ -898,11 +964,11 @@ const App = () => {
                                   <button
                                     type="button"
                                     onClick={() => setReceiptEditTarget(pledge)}
-                                    title="Modify Receipt Number"
+                                    title="Modify Saved Receipt"
                                     className="inline-flex items-center gap-1 min-h-8 px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-800 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors"
                                   >
                                     <Edit3 className="w-3 h-3" />
-                                    Receipt No.
+                                    Edit Receipt
                                   </button>
                                 )}
 
@@ -982,12 +1048,12 @@ const App = () => {
             saving={savingInstallment}
           />
 
-          <ReceiptNumberModal
+          <InstallmentEditModal
             isOpen={Boolean(receiptEditTarget)}
             onClose={() => setReceiptEditTarget(null)}
             pledge={receiptEditTarget}
-            onSave={handleSaveReceiptNumber}
-            saving={savingReceiptNo}
+            onSave={handleSaveReceiptChanges}
+            saving={savingReceiptEdit}
           />
 
           <DeleteConfirmModal
